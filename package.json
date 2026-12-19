@@ -1,0 +1,17 @@
+{
+  "name": "js-quick-utils",
+  "version": "1.0.0",
+  "description": "Lightweight, zero-dependency JavaScript utility functions for strings, arrays, numbers, and dates.",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": ["javascript", "utilities", "helpers", "zero-dependency"],
+  "author": "Prasad M",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/prasadarima/js-quick-utils.git"
+  }
+}
