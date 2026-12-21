@@ -1,76 +1,78 @@
-/**
- * Capitalizes the first letter of a string.
- * @param {string} str
- * @returns {string}
- */
+/** Uppercase the first Unicode code point, preserving the rest. */
 export function capitalize(str) {
-  if (typeof str !== 'string' || str.length === 0) return '';
-  return str.charAt(0).toUpperCase() + str.slice(1);
+  if (typeof str !== 'string' || !str) return '';
+  const first = String.fromCodePoint(str.codePointAt(0));
+  return first.toUpperCase() + str.slice(first.length);
 }
 
-/**
- * Converts a string into a URL-friendly slug.
- * @param {string} str
- * @returns {string}
- */
-export function slugify(str) {
+/** Keep legacy ASCII paths stable unless Unicode is requested. */
+export function slugify(str, options) {
   if (typeof str !== 'string') return '';
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  const lower = str.toLowerCase().trim();
+  const clean = options?.unicode === true
+    ? lower.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '')
+    : lower.replace(/[^\w\s-]/g, '');
+  return clean.replace(/[\s_-]+/g, '-').replace(/^-|-$/g, '');
 }
 
-/**
- * Removes duplicate values from an array.
- * @template T
- * @param {T[]} arr
- * @returns {T[]}
- */
+/** Keep the first occurrence of each value in input order. */
 export function unique(arr) {
+  return Array.isArray(arr) ? [...new Set(arr)] : [];
+}
+
+/** Keep the first record for each key returned by keyOf(record). */
+export function uniqueBy(arr, keyOf) {
+  if (typeof keyOf !== 'function') throw new TypeError('Expected a key function');
   if (!Array.isArray(arr)) return [];
-  return [...new Set(arr)];
+  const seen = new Set();
+  return arr.filter(item => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
-/**
- * Splits an array into smaller chunks of a given size.
- * @template T
- * @param {T[]} arr
- * @param {number} size
- * @returns {T[][]}
- */
+/** Split into shallow copies. Invalid sizes produce no batches. */
 export function chunk(arr, size) {
-  if (!Array.isArray(arr) || size <= 0) return [];
-  const result = [];
+  if (!Array.isArray(arr) || !Number.isSafeInteger(size) || size < 1) return [];
+  const batches = [];
   for (let i = 0; i < arr.length; i += size) {
-    result.push(arr.slice(i, i + size));
+    batches.push(arr.slice(i, i + size));
   }
-  return result;
+  return batches;
 }
 
-/**
- * Clamps a number between a minimum and maximum value.
- * @param {number} value
- * @param {number} min
- * @param {number} max
- * @returns {number}
- */
+/** Bound a number to the closed interval [min, max]. */
 export function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
-/**
- * Creates a debounced version of a function.
- * @param {Function} fn
- * @param {number} delayMs
- * @returns {Function}
- */
+/** Schedule the latest call on the trailing edge. */
 export function debounce(fn, delayMs = 300) {
-  let timer;
-  return function (...args) {
+  if (typeof fn !== 'function') throw new TypeError('Expected a function');
+  if (!Number.isInteger(delayMs) || delayMs < 0 || delayMs > 2147483647) {
+    throw new RangeError('Expected a delay of 0 to 2147483647 milliseconds');
+  }
+  let timer, pending;
+
+  function cancel() {
     clearTimeout(timer);
-    timer = setTimeout(() => fn.apply(this, args), delayMs);
-  };
+    timer = pending = undefined;
+  }
+
+  function flush() {
+    const call = pending;
+    // Reset before invoking so a recursive call can schedule the next run.
+    cancel();
+    if (call) return fn.apply(call.receiver, call.args);
+  }
+
+  function debounced(...args) {
+    clearTimeout(timer);
+    pending = { receiver: this, args };
+    timer = setTimeout(flush, delayMs);
+  }
+
+  return Object.assign(debounced, { cancel, flush });
 }

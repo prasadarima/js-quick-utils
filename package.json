@@ -1,13 +1,19 @@
 {
   "name": "js-quick-utils",
   "version": "1.0.0",
-  "description": "Lightweight, zero-dependency JavaScript utility functions for strings, arrays, numbers, and dates.",
+  "description": "Zero-dependency helpers for text, arrays, numeric bounds and debounced callbacks.",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "example": "node examples/catalog.js"
   },
-  "keywords": ["javascript", "utilities", "helpers", "zero-dependency"],
+  "keywords": [
+    "javascript",
+    "utilities",
+    "helpers",
+    "zero-dependency"
+  ],
   "author": "Prasad M",
   "license": "MIT",
   "repository": {
